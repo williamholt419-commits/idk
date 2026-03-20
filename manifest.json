@@ -1,0 +1,1 @@
+{\n  \"name\": \"Weather Map App\",\n  \"short_name\": \"WeatherMap\",\n  \"description\": \"A comprehensive weather mapping application with radar, forecasts, and alerts\",\n  \"start_url\": \"/\",\n  \"display\": \"standalone\",\n  \"background_color\": \"#ffffff\",\n  \"theme_color\": \"#007BFF\"\n}

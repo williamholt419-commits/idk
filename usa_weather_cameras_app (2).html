@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>USA Weather Center Ultra</title>
+<style>
+body{font-family:Arial;margin:0;background:#0f172a;color:white}
+header{padding:20px;text-align:center;background:#1e293b}
+.container{padding:20px;max-width:1200px;margin:auto}
+input,button{padding:10px;font-size:16px;border-radius:8px;border:none}
+button{cursor:pointer;background:#38bdf8;color:black;margin:6px}
+.card{background:#1e293b;padding:20px;border-radius:16px;margin-top:20px}
+.weather-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+iframe{width:100%;height:420px;border:none;border-radius:12px;margin-top:10px}
+.forecast{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-top:15px}
+.day{background:#0f172a;padding:10px;border-radius:12px;text-align:center}
+.cam-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:15px}
+#alerts{font-weight:bold;color:#f87171}
+.map{margin-top:15px;border-radius:12px;overflow:hidden}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🌦 USA Weather Center Ultra</h1>
+<p>Weather • Radar • Cameras • Alerts • Interactive Map</p>
+</header>
+
+<div style="text-align:center;padding:10px;background:#0b1220">
+<input id="city" placeholder="Enter US city (Dallas, Miami, Seattle)">
+<button onclick="getWeather()">Search</button>
+<button onclick="useMyLocation()">📍 My Location</button>
+<button onclick="loadMajorCams()">📷 Major Cameras</button>
+</div>
+
+<div class="container">
+
+<div id="alerts" class="card" style="display:none"></div>
+
+<div id="weather" class="card" style="display:none">
+<h2 id="location"></h2>
+<div class="weather-grid">
+<div>🌡 Temp: <span id="temp"></span></div>
+<div>💨 Wind: <span id="wind"></span></div>
+<div>☁ Condition: <span id="condition"></span></div>
+<div>💧 Humidity: <span id="humidity"></span></div>
+</div>
+</div>
+
+<div id="forecastCard" class="card" style="display:none">
+<h2>📅 7 Day Forecast</h2>
+<div id="forecast" class="forecast"></div>
+</div>
+
+<div id="radar" class="card" style="display:none">
+<h2>🛰 Live Radar</h2>
+<iframe id="radarFrame"></iframe>
+</div>
+
+<div id="clouds" class="card" style="display:none">
+<h2>☁ Cloud Map</h2>
+<iframe id="cloudFrame"></iframe>
+</div>
+
+<div id="cams" class="card" style="display:none">
+<h2>📷 Live Cameras</h2>
+<div class="cam-grid">
+<iframe id="cam1"></iframe>
+<iframe id="cam2"></iframe>
+</div>
+</div>
+
+<div class="card">
+<h2>🗺 Interactive Weather Map</h2>
+<div class="map">
+<iframe src="https://embed.windy.com/embed2.html?lat=39&lon=-98&zoom=4&level=surface&overlay=radar"></iframe>
+</div>
+</div>
+
+</div>
+
+<script>
+const apiKey="YOUR_OPENWEATHER_API_KEY";
+
+async function getWeather(){
+
+const city=document.getElementById("city").value;
+
+const weatherRes=await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${city},US&units=imperial&appid=${apiKey}`);
+const weather=await weatherRes.json();
+
+if(weather.cod!==200){
+alert("City not found");
+return;
+}
+
+const lat=weather.coord.lat;
+const lon=weather.coord.lon;
+
+// weather
+
+document.getElementById("weather").style.display="block";
+
+document.getElementById("location").innerText=weather.name+", USA";
+
+document.getElementById("temp").innerText=weather.main.temp+" °F";
+
+document.getElementById("wind").innerText=weather.wind.speed+" mph";
+
+document.getElementById("condition").innerText=weather.weather[0].main;
+
+document.getElementById("humidity").innerText=weather.main.humidity+"%";
+
+checkAlerts(lat,lon);
+getForecast(lat,lon);
+showRadar(lat,lon);
+showClouds(lat,lon);
+showCams(lat,lon);
+}
+
+async function getForecast(lat,lon){
+
+const res=await fetch(`https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&units=imperial&appid=${apiKey}`);
+const data=await res.json();
+
+const forecast=document.getElementById("forecast");
+forecast.innerHTML="";
+
+for(let i=0;i<7;i++){
+const item=data.list[i*4];
+
+const div=document.createElement("div");
+div.className="day";
+
+const date=new Date(item.dt*1000);
+
+const label=date.toLocaleDateString(undefined,{weekday:'short'});
+
+
+div.innerHTML=`<strong>${label}</strong><br>🌡 ${Math.round(item.main.temp)}°F<br>${item.weather[0].main}`;
+
+forecast.appendChild(div);
+}
+
+document.getElementById("forecastCard").style.display="block";
+}
+
+function showRadar(lat,lon){
+
+const url=`https://embed.windy.com/embed2.html?lat=${lat}&lon=${lon}&zoom=7&level=surface&overlay=radar`;
+
+document.getElementById("radarFrame").src=url;
+
+document.getElementById("radar").style.display="block";
+}
+
+function showClouds(lat,lon){
+
+const url=`https://embed.windy.com/embed2.html?lat=${lat}&lon=${lon}&zoom=6&level=surface&overlay=clouds`;
+
+document.getElementById("cloudFrame").src=url;
+
+document.getElementById("clouds").style.display="block";
+}
+
+function showCams(lat,lon){
+
+const camUrl1=`https://embed.windy.com/embed2.html?lat=${lat}&lon=${lon}&zoom=10&level=surface&overlay=wind`;
+const camUrl2=`https://embed.windy.com/embed2.html?lat=${lat+0.3}&lon=${lon+0.3}&zoom=10&level=surface&overlay=wind`;
+
+
+document.getElementById("cam1").src=camUrl1;
+
+document.getElementById("cam2").src=camUrl2;
+
+
+document.getElementById("cams").style.display="block";
+}
+
+function loadMajorCams(){
+
+const cams=document.getElementById("cams");
+
+cams.style.display="block";
+
+const cam1=document.getElementById("cam1");
+const cam2=document.getElementById("cam2");
+
+cam1.src="https://www.youtube.com/embed/21X5lGlDOfg";
+cam2.src="https://www.youtube.com/embed/KGEpBzH8h54";
+
+}
+
+function useMyLocation(){
+
+if(!navigator.geolocation){
+alert("Geolocation not supported");
+return;
+}
+
+navigator.geolocation.getCurrentPosition(async pos=>{
+
+const lat=pos.coords.latitude;
+const lon=pos.coords.longitude;
+
+const res=await fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=imperial&appid=${apiKey}`);
+const weather=await res.json();
+
+if(weather.cod!==200){return}
+
+const city=weather.name;
+
+document.getElementById("city").value=city;
+
+getWeather();
+
+});
+}
+
+async function checkAlerts(lat,lon){
+
+const res=await fetch(`https://api.openweathermap.org/data/2.5/onecall?lat=${lat}&lon=${lon}&appid=${apiKey}`);
+const data=await res.json();
+
+if(data.alerts && data.alerts.length>0){
+
+const alert=data.alerts[0].event;
+
+const alertBox=document.getElementById("alerts");
+
+alertBox.innerText="⚠ Weather Alert: "+alert;
+
+alertBox.style.display="block";
+
+}
+
+}
+</script>
+
+</body>
+</html>
